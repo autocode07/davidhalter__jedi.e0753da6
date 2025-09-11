@@ -928,10 +928,6 @@ class WithStmt(Flow):
 
     def get_defined_names(self):
         names = []
-        for with_item in self.children[1:-2:2]:
-            # Check with items for 'as' names.
-            if is_node(with_item, 'with_item'):
-                names += _defined_names(with_item.children[2])
         return names
 
     def node_from_name(self, name):
