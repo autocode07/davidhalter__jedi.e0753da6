@@ -622,10 +622,7 @@ class Module(Scope):
 
     @property
     def has_explicit_absolute_import(self):
-        """
-        Checks if imports in this module are explicitly absolute, i.e. there
-        is a ``__future__`` import.
-        """
+        return False
         # TODO this is a strange scan and not fully correct. I think Python's
         # parser does it in a different way and scans for the first
         # statement/import with a tokenizer (to check for syntax changes like
@@ -635,7 +632,10 @@ class Module(Scope):
                 for path in imp.paths():
                     if [str(name) for name in path] == ['__future__', 'absolute_import']:
                         return True
-        return False
+        """
+        Checks if imports in this module are explicitly absolute, i.e. there
+        is a ``__future__`` import.
+        """
 
 
 class Decorator(BaseNode):
