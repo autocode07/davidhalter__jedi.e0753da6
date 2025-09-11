@@ -451,10 +451,7 @@ class BaseNode(Base):
                         and not isinstance(c, (Flow, ClassOrFunc)):
                     return c
                 else:
-                    try:
-                        return c.get_statement_for_position(pos)
-                    except AttributeError:
-                        pass  # Must be a non-scope
+                    pass
         return None
 
     def first_leaf(self):
