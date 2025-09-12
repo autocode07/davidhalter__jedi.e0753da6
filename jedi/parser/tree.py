@@ -148,29 +148,26 @@ class Base(object):
 class Leaf(Base):
     __slots__ = ('position_modifier', 'value', 'parent', '_start_pos', 'prefix')
 
-    def __init__(self, position_modifier, value, start_pos, prefix=''):
-        self.position_modifier = position_modifier
-        self.value = value
-        self._start_pos = start_pos
-        self.prefix = prefix
-        self.parent = None
-
     @property
     def start_pos(self):
         return self._start_pos[0] + self.position_modifier.line, self._start_pos[1]
-
-    @start_pos.setter
-    def start_pos(self, value):
-        self._start_pos = value[0] - self.position_modifier.line, value[1]
 
     @property
     def end_pos(self):
         return (self._start_pos[0] + self.position_modifier.line,
                 self._start_pos[1] + len(self.value))
 
+    @start_pos.setter
+    def start_pos(self, value):
+        self._start_pos = value[0] - self.position_modifier.line, value[1]
+
     def move(self, line_offset, column_offset):
         self._start_pos = (self._start_pos[0] + line_offset,
                            self._start_pos[1] + column_offset)
+
+    @utf8_repr
+    def __repr__(self):
+        return "<%s: %s>" % (type(self).__name__, self.value)
 
     def get_previous(self):
         """
@@ -197,19 +194,6 @@ class Leaf(Base):
     def get_code(self):
         return self.prefix + self.value
 
-    def next_sibling(self):
-        """
-        The node immediately following the invocant in their parent's children
-        list. If the invocant does not have a next sibling, it is None
-        """
-        # Can't use index(); we need to test by identity
-        for i, child in enumerate(self.parent.children):
-            if child is self:
-                try:
-                    return self.parent.children[i + 1]
-                except IndexError:
-                    return None
-
     def prev_sibling(self):
         """
         The node/leaf immediately preceding the invocant in their parent's
@@ -223,9 +207,25 @@ class Leaf(Base):
                     return None
                 return self.parent.children[i - 1]
 
-    @utf8_repr
-    def __repr__(self):
-        return "<%s: %s>" % (type(self).__name__, self.value)
+    def next_sibling(self):
+        """
+        The node immediately following the invocant in their parent's children
+        list. If the invocant does not have a next sibling, it is None
+        """
+        # Can't use index(); we need to test by identity
+        for i, child in enumerate(self.parent.children):
+            if child is self:
+                try:
+                    return self.parent.children[i + 1]
+                except IndexError:
+                    return None
+
+    def __init__(self, position_modifier, value, start_pos, prefix=''):
+        self.position_modifier = position_modifier
+        self.value = value
+        self._start_pos = start_pos
+        self.prefix = prefix
+        self.parent = None
 
 
 class LeafWithNewLines(Leaf):
@@ -262,32 +262,6 @@ class Name(Leaf):
     type = 'name'
     __slots__ = ()
 
-    def __str__(self):
-        return self.value
-
-    def __unicode__(self):
-        return self.value
-
-    def __repr__(self):
-        return "<%s: %s@%s,%s>" % (type(self).__name__, self.value,
-                                   self.start_pos[0], self.start_pos[1])
-
-    def get_definition(self):
-        scope = self
-        while scope.parent is not None:
-            parent = scope.parent
-            if scope.isinstance(Node, Name) and parent.type != 'simple_stmt':
-                if scope.type == 'testlist_comp':
-                    try:
-                        if isinstance(scope.children[1], CompFor):
-                            return scope.children[1]
-                    except IndexError:
-                        pass
-                scope = parent
-            else:
-                break
-        return scope
-
     def is_definition(self):
         stmt = self.get_definition()
         if stmt.type in ('funcdef', 'classdef', 'file_input', 'param'):
@@ -300,6 +274,16 @@ class Name(Leaf):
             return stmt.type in ('expr_stmt', 'import_name', 'import_from',
                                  'comp_for', 'with_stmt') \
                 and self in stmt.get_defined_names()
+
+    def __str__(self):
+        return self.value
+
+    def __unicode__(self):
+        return self.value
+
+    def __repr__(self):
+        return "<%s: %s@%s,%s>" % (type(self).__name__, self.value,
+                                   self.start_pos[0], self.start_pos[1])
 
     def assignment_indexes(self):
         """
@@ -329,6 +313,22 @@ class Name(Leaf):
             compare = node
             node = node.parent
         return indexes
+
+    def get_definition(self):
+        scope = self
+        while scope.parent is not None:
+            parent = scope.parent
+            if scope.isinstance(Node, Name) and parent.type != 'simple_stmt':
+                if scope.type == 'testlist_comp':
+                    try:
+                        if isinstance(scope.children[1], CompFor):
+                            return scope.children[1]
+                    except IndexError:
+                        pass
+                scope = parent
+            else:
+                break
+        return scope
 
 
 class Literal(LeafWithNewLines):
@@ -382,8 +382,6 @@ class Keyword(Leaf):
         Make comparisons with strings easy.
         Improves the readability of the parser.
         """
-        if isinstance(other, Keyword):
-            return self is other
         return self.value == other
 
     def __ne__(self, other):
