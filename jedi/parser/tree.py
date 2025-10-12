@@ -384,7 +384,8 @@ class Keyword(Leaf):
         """
         if isinstance(other, Keyword):
             return self is other
-        return self.value == other
+        else:
+            return self.value == other
 
     def __ne__(self, other):
         """Python 2 compatibility."""
