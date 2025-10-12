@@ -1185,10 +1185,14 @@ class Param(BaseNode):
 
     @property
     def stars(self):
-        first = self.children[0]
-        if first in ('*', '**'):
-            return len(first.value)
-        return 0
+        """TODO: Implement this function"""
+        first_child = self.children[0]
+        if first_child == '**':
+            return 2
+        elif first_child == '*':
+            return 1
+        else:
+            return 0
 
     @property
     def default(self):
