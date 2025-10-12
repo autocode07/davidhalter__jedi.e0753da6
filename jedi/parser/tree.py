@@ -848,7 +848,17 @@ class Lambda(Function):
         return self.children[1:-2]
 
     def is_generator(self):
-        return False
+        """TODO: Implement this function"""
+        def has_yield_expr(node):
+            if isinstance(node, YieldExpr):
+                return True
+            if hasattr(node, 'children'):
+                return any(has_yield_expr(child) for child in node.children)
+            return False
+    
+        # Lambda body is the last child (after the ':' operator)
+        body = self.children[-1]
+        return has_yield_expr(body)
 
     @property
     def yields(self):
