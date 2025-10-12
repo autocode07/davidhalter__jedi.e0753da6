@@ -176,23 +176,64 @@ class Leaf(Base):
         """
         Returns the previous leaf in the parser tree.
         """
-        node = self
-        while True:
-            c = node.parent.children
-            i = c.index(self)
-            if i == 0:
-                node = node.parent
-                if node.parent is None:
-                    raise IndexError('Cannot access the previous element of the first one.')
-            else:
-                node = c[i - 1]
-                break
-
-        while True:
+        if self.parent is None:
+            return None
+    
+        # Find our position in parent's children
+        try:
+            index = self.parent.children.index(self)
+        except ValueError:
+            return None
+    
+        # If we have a previous sibling
+        if index > 0:
+            previous_sibling = self.parent.children[index - 1]
+        
+            # If the previous sibling is a leaf, return it
+            if isinstance(previous_sibling, Leaf):
+                return previous_sibling
+        
+            # If it's a node, find its rightmost leaf
+            current = previous_sibling
+            while hasattr(current, 'children') and current.children:
+                current = current.children[-1]
+        
+            if isinstance(current, Leaf):
+                return current
+        
+            return None
+    
+        # No previous sibling, go up to parent and try again
+        if hasattr(self.parent, 'get_previous'):
+            return self.parent.get_previous()
+    
+        # If parent doesn't have get_previous method, traverse manually
+        current = self.parent
+        while current.parent is not None:
             try:
-                node = node.children[-1]
-            except AttributeError:  # A Leaf doesn't have children.
-                return node
+                parent_index = current.parent.children.index(current)
+            except ValueError:
+                return None
+            
+            if parent_index > 0:
+                previous_sibling = current.parent.children[parent_index - 1]
+            
+                # Find rightmost leaf in the previous sibling
+                if isinstance(previous_sibling, Leaf):
+                    return previous_sibling
+            
+                # Traverse to rightmost leaf
+                while hasattr(previous_sibling, 'children') and previous_sibling.children:
+                    previous_sibling = previous_sibling.children[-1]
+            
+                if isinstance(previous_sibling, Leaf):
+                    return previous_sibling
+            
+                return None
+        
+            current = current.parent
+    
+        return None
 
     def get_code(self):
         return self.prefix + self.value
