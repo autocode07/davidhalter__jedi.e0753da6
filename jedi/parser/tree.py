@@ -529,7 +529,8 @@ class Scope(BaseNode, DocstringMixin):
 
     @property
     def flows(self):
-        return self._search_in_scope(Flow)
+        """TODO: Implement this function"""
+        pass
 
     @property
     def imports(self):
