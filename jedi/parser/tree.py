@@ -717,7 +717,9 @@ def _create_params(parent, argslist_list):
         basically a way of unpacking tuples in params. Python 3 has ditched
         this behavior. Jedi currently just ignores those constructs.
         """
-        return node.type == 'tfpdef' and node.children[0] == '('
+        # Check if the node is NOT a simple name or tfpdef (typed parameter)
+        # If it's neither, it's likely a nested parameter construct from Python 2
+        return node.type not in ('name', 'tfpdef')
 
     try:
         first = argslist_list[0]
