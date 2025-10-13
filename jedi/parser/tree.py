@@ -951,10 +951,6 @@ class Import(BaseNode):
             name = self.aliases()[name]
         except KeyError:
             pass
-
-        for path in self.paths():
-            if name in path:
-                return path[:path.index(name) + 1]
         raise ValueError('Name should be defined in the import itself')
 
     def is_nested(self):
