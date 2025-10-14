@@ -220,8 +220,9 @@ class Leaf(Base):
         for i, child in enumerate(self.parent.children):
             if child is self:
                 if i == 0:
-                    return None
-                return self.parent.children[i - 1]
+                    return None  # This is the first child, no previous sibling
+                else:
+                    return self.parent.children[i - 1]
 
     @utf8_repr
     def __repr__(self):
